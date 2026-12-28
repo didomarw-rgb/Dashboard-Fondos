@@ -1,7 +1,7 @@
 [
  {
   "nombre": "Polar Capital Global Technology",
-  "codigo": "0P00000MTD"
+  "codigo": "0P0000OMTD"
  },
  {
   "nombre": "Franklin Technology Fund",
@@ -32,8 +32,8 @@
   "codigo": "0P0000IPS7"
  },
  {
-  "nombre": "DWS Invest Enhanced Commodity",
-  "codigo": "0P00001SDZ"
+  "nombre": "DWS Invest Enhanced Commodity Strategy",
+  "codigo": "0P0001HFG4"
  },
  {
   "nombre": "RobecoSAM Smart Energy",
@@ -49,7 +49,7 @@
  },
  {
   "nombre": "Hamco Global Value R EUR",
-  "codigo": "0P0001LLAJ"
+  "codigo": "0P0001YE65"
  },
  {
   "nombre": "Esfera I Value FI",
@@ -64,7 +64,7 @@
   "codigo": "0P0001L9W8"
  },
  {
-  "nombre": "Kronos FI / Myinvestor Permanente",
+  "nombre": "Myinvestor Permanente",
   "codigo": "0P0001BODO"
  },
  {
@@ -89,14 +89,14 @@
  },
  {
   "nombre": "Fidelity Japan Value",
-  "codigo": "0P00000JC7Q"
+  "codigo": "0P0000JC7Q"
  },
  {
   "nombre": "Fidelity Funds Germany",
   "codigo": "0P00000D5F"
  },
  {
-  "nombre": "Fidelity Emerging Markets",
+  "nombre": "Fidelity Emerging Europe , Midel East and Africa",
   "codigo": "0P00008YDO"
  },
  {
@@ -104,11 +104,11 @@
   "codigo": "0P0001MABK"
  },
  {
-  "nombre": "Morgan Stanley Global Opp.",
+  "nombre": "Morgan Stanley US Growth",
   "codigo": "0P00000SGC"
  },
  {
-  "nombre": "Morgan Stanley US Growth",
+  "nombre": "Morgan Stanley Global opp",
   "codigo": "0P0001LUUF"
  },
  {
@@ -120,7 +120,7 @@
   "codigo": "0P0001AF6C"
  },
  {
-  "nombre": "Jupiter Global Fund",
+  "nombre": "Jupiter India",
   "codigo": "0P0000TEYN"
  },
  {
@@ -128,16 +128,12 @@
   "codigo": "0P0000HS8U"
  },
  {
-  "nombre": "HSBC Global Investment Fund",
+  "nombre": "HSBC Global Turquia",
   "codigo": "0P00001AG8"
  },
  {
-  "nombre": "M&G Lux Investment Fund",
+  "nombre": "M&G Lux Europa",
   "codigo": "0P0001DFNB"
- },
- {
-  "nombre": "Myinvestor Cartera Permanente",
-  "codigo": "0P0001MRGW"
  },
  {
   "nombre": "Rural Plan Inversión FI",
@@ -158,5 +154,125 @@
  {
   "nombre": "Vanguard Global Small-Cap Index",
   "codigo": "0P00012I66"
+ },
+ {
+  "nombre": "Schroder inflation plus",
+  "codigo": "0P00000C9C"
+ },
+ {
+  "nombre": "JPMorgan Funds - Global Natural Resources",
+  "codigo": "0P000017E7"
+ },
+ {
+  "nombre": "GSQuartix Modified Strategy on the Bloomberg Commodity",
+  "codigo": "0P0000NMRR"
+ },
+ {
+  "nombre": "Franklin Natural Resources",
+  "codigo": "0P000096PG"
+ },
+ {
+  "nombre": "Paradigma Value Catalyst Equity",
+  "codigo": "0P0001NLM6"
+ },
+ {
+  "nombre": "BlackRock World Energy",
+  "codigo": "0P0000VHNS"
+ },
+ {
+  "nombre": "JPMorgan Funds - US Small Cap",
+  "codigo": "0P0000IVJL"
+ },
+ {
+  "nombre": "DWS Invest Latin American",
+  "codigo": "0P0000X4TV"
+ },
+ {
+  "nombre": "DWS Invest Gold",
+  "codigo": "0P00008T3U"
+ },
+ {
+  "nombre": "Vanguard Emerging Markets",
+  "codigo": "0P000060MS"
+ },
+ {
+  "nombre": "Vanguard U.S. Opportunities",
+  "codigo": "0P00000OB8"
+ },
+ {
+  "nombre": "Vanguard Global Stock Index",
+  "codigo": "0P00000RQC"
+ },
+ {
+  "nombre": "Vanguard Japan Stock Index",
+  "codigo": "0P00001S66"
+ },
+ {
+  "nombre": "Schrodes Global Gold",
+  "codigo": "0P0001843K"
+ },
+ {
+  "nombre": "Schroder Asian opptunities",
+  "codigo": "0P00002A1D"
+ },
+ {
+  "nombre": "Fidelity Funds - Euro 50",
+  "codigo": "0P00006DA4"
+ },
+ {
+  "nombre": "Fidelity Global Industrials",
+  "codigo": "0P0001PGJS"
+ },
+ {
+  "nombre": "Fidelity Technology",
+  "codigo": "0P00015OFP"
+ },
+ {
+  "nombre": "BlackRock Global World Technology",
+  "codigo": "0P0001DFPN"
+ },
+ {
+  "nombre": "BlackRock Next Generation Technology",
+  "codigo": "0P0001EIDF"
+ },
+ {
+  "nombre": "Ninety Gold",
+  "codigo": "0P0001A2G4"
+ },
+ {
+  "nombre": "BlackRock Gold",
+  "codigo": "0P0000A7ZZ"
+ },
+ {
+  "nombre": "Veritas Asian Fund Retail",
+  "codigo": "0P00002CH3"
+ },
+ {
+  "nombre": "Neuberger Berman Next Generation",
+  "codigo": "0P0001JXWG"
+ },
+ {
+  "nombre": "Neuberger Berman Space Economy Fund",
+  "codigo": "0P0001P5FD"
+ },
+ {
+  "nombre": "Schroder Emerging Europe A",
+  "codigo": "0P00000AQQ"
+ },
+ {
+  "nombre": "Xetra-Gold",
+  "codigo": "4GLD"
+ },
+ {
+  "nombre": "Polar Capital Healthcare",
+  "codigo": "0P0000OMT9"
+ },
+ {
+  "nombre": "Polar Capital Biotechnology Fund",
+  "codigo": "0P0000ZVJL"
+ },
+ {
+  "nombre": "JP Morgan Euro Tech",
+  "codigo": "0P000019C8"
  }
 ]

@@ -16,7 +16,7 @@ def buscar(q):
 ok = 0
 for f in json.load(open("fondos.json", encoding="utf-8")):
     c = f["codigo"]; r = buscar(c)
-    cand = [x[0] for x in r if x[0] and x[0].startswith(c)] + [c + s for s in SUF]
+    cand = (["4GLD.DE"] if c == "4GLD" else []) + [x[0] for x in r if x[0] and x[0].startswith(c)] + [c + s for s in SUF]
     done = None
     for sym in dict.fromkeys(cand):
         h = hist(sym)
