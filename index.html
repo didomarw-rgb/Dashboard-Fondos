@@ -13,7 +13,7 @@ main{max-width:760px;margin:0 auto;padding:14px 14px calc(30px + env(safe-area-i
 h1{font-size:21px;margin:0}h2{font-size:14px;margin:22px 0 8px;color:var(--t2);font-weight:600}
 .est{font-size:13px;color:var(--t2);margin:4px 0 14px}.av{color:#facc15}
 button,input,select{font:inherit;color:inherit}
-.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kp .ma{grid-column:1/-1;display:flex;align-items:baseline;justify-content:center;gap:8px;min-height:48px;padding:10px}.kp .ma b{color:#fb923c}
 .kp button{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px 4px;min-height:62px}
 .kp button[aria-pressed=true]{outline:2px solid #60a5fa}.kp b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kp span{font-size:12px;color:var(--t2)}
 .fl{display:flex;gap:8px;margin-top:10px}.fl input,.fl select{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:10px;min-height:44px;min-width:0;flex:1;font-size:16px}
@@ -94,6 +94,18 @@ function calcSignal(history) {
 }
 
 
+// ─── PÉRDIDA DE LA MA30 ───────────────────────────────────────────────────────
+// Solo mira semanas cerradas: la que está en curso no cuenta hasta el domingo.
+function domingoActual(){const d=new Date();d.setDate(d.getDate()-d.getDay());
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function estadoMA30(history,limite){
+  const lim=limite||domingoActual(),p=history.filter(x=>x.date<lim).map(x=>x.price),n=p.length;
+  if(n<31)return{debajo:false,pierde:false,pct:null,semanas:0};
+  const bajo=k=>p[k-1]<calcMA(p.slice(0,k),30);
+  let s=0;while(n-s>=30&&bajo(n-s))s++;
+  const m=calcMA(p,30);
+  return{debajo:s>0,pierde:s===1,pct:(p[n-1]-m)/m*100,semanas:s};
+}
 const S={entrada:["Entrada","#4ade80"],seguimiento:["Seguimiento","#facc15"],salida:["Salida","#f87171"],mantener_alerta:["Mantener","#c4b5fd"],vigilar:["Vigilar","#a9b6c8"],sin_datos:["Sin datos","#a9b6c8"]};
 const ORD=Object.keys(S),app=document.getElementById("app");
 const nf=(n,d)=>n.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -106,7 +118,7 @@ let F=[],fecha="",st={sig:"",bl:"",q:"",per:52,y:0};
 function lista(){
   const n=s=>F.filter(f=>f.sig.signal===s).length;
   app.innerHTML=`<h1>Fondos vigilados</h1><p class="est">Valores al ${fe(fecha)} · ${F.length} fondos</p>
-  <div class="kp">${["entrada","seguimiento","salida","mantener_alerta"].map(s=>`<button data-s="${s}" aria-pressed="${st.sig===s}"><b style="color:${S[s][1]}">${n(s)}</b><span>${S[s][0]}</span></button>`).join("")}</div>
+  <div class="kp">${["entrada","seguimiento","salida","mantener_alerta"].map(s=>`<button data-s="${s}" aria-pressed="${st.sig===s}"><b style="color:${S[s][1]}">${n(s)}</b><span>${S[s][0]}</span></button>`).join("")}<button class="ma" data-s="ma30" aria-pressed="${st.sig==="ma30"}"><b>${F.filter(f=>f.ma.pierde).length}</b><span>pierden la MA30 · ${F.filter(f=>f.ma.debajo).length} por debajo en total</span></button></div>
   <div class="fl"><input id="q" type="search" placeholder="Buscar fondo" aria-label="Buscar fondo" value="${es(st.q)}"><select id="bl" aria-label="Bloque"><option value="">Todos los bloques</option>${[...new Set(F.map(f=>f.bloque))].map(b=>`<option ${b===st.bl?"selected":""}>${es(b)}</option>`).join("")}</select></div>
   <div id="ls"></div><footer>Las señales orientan, no son una orden de compra. La semana en curso puede cambiar hasta el viernes.</footer>`;
   app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{st.sig=st.sig===b.dataset.s?"":b.dataset.s;lista();});
@@ -116,14 +128,15 @@ function lista(){
 }
 function filas(){
   const q=st.q.trim().toLowerCase();
-  const l=F.filter(f=>(!st.sig||f.sig.signal===st.sig)&&(!st.bl||f.bloque===st.bl)&&(!q||f.nombre.toLowerCase().includes(q)));
-  document.getElementById("ls").innerHTML=ORD.map(s=>{const g=l.filter(f=>f.sig.signal===s);return g.length?`<h2>${S[s][0]} (${g.length})</h2>`+g.map(f=>`<button class="f" data-c="${es(f.codigo)}"><span class="n">${es(f.nombre)}</span><span class="p">${px(f.sig.last)}</span><small>${es(f.bloque)}</small><span class="v ${cl(f.sem)}">${pc(f.sem)}</span></button>`).join(""):"";}).join("")||'<p class="est">Ningún fondo cumple esos filtros.</p>';
+  const l=F.filter(f=>(!st.sig||(st.sig==="ma30"?f.ma.debajo:f.sig.signal===st.sig))&&(!st.bl||f.bloque===st.bl)&&(!q||f.nombre.toLowerCase().includes(q)));
+  const grupos=st.sig==="ma30"?[["La pierden esta semana",l.filter(f=>f.ma.pierde)],["Ya estaban por debajo",l.filter(f=>!f.ma.pierde).sort((a,b)=>a.ma.semanas-b.ma.semanas)]]:ORD.map(s=>[S[s][0],l.filter(f=>f.sig.signal===s)]);
+  document.getElementById("ls").innerHTML=grupos.map(([t,g])=>{return g.length?`<h2>${t} (${g.length})</h2>`+g.map(f=>`<button class="f" data-c="${es(f.codigo)}"><span class="n">${es(f.nombre)}</span><span class="p">${px(f.sig.last)}</span><small>${es(f.bloque)}${st.sig==="ma30"?` · ${pc(f.ma.pct)} de la media${f.ma.pierde?"":", "+f.ma.semanas+" sem."}`:f.ma.pierde?' · <span style="color:#fb923c">⬇ pierde MA30</span>':""}</small><span class="v ${cl(f.sem)}">${pc(f.sem)}</span></button>`).join(""):"";}).join("")||'<p class="est">Ningún fondo cumple esos filtros.</p>';
   document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{st.y=scrollY;location.hash=b.dataset.c;});
 }
 function ficha(f){
   const g=f.sig,h=f.h,C=[["Soporte",g.c1],["MA30 acompaña",g.c2],["Dos semanas seguidas subiendo con fuerza",g.c3],["Aceleración",g.c4],["Varios toques en soporte",g.c5],["MA5 sobre MA30 (informativo)",g.c6]];
   app.innerHTML=`<button class="vol" id="v">← Volver</button><h1>${es(f.nombre)}</h1><p class="est">${es(f.bloque)} · valor del ${fe(f.ultimo)}${f.aprox?' · <span class="av">aproximado</span>':""}</p>
-  <div class="big">${px(g.last)} <span class="${cl(f.sem)}" style="font-size:16px">${pc(f.sem)} semana</span></div><p style="margin:8px 0">${tag(g.signal)} <small style="color:var(--t2)">${g.pctVsMA==null?"":pc(g.pctVsMA)+" respecto a la MA30"}</small></p>
+  <div class="big">${px(g.last)} <span class="${cl(f.sem)}" style="font-size:16px">${pc(f.sem)} semana</span></div><p style="margin:8px 0">${tag(g.signal)} <small style="color:var(--t2)">${g.pctVsMA==null?"":pc(g.pctVsMA)+" respecto a la MA30"}</small>${f.ma.debajo?`<br><span style="color:#fb923c">⬇ ${f.ma.pierde?"Ha perdido la MA30 en la última semana cerrada":"Lleva "+f.ma.semanas+" semanas cerrando bajo la MA30"}</span>`:""}</p>
   <div class="box per">${[["1 mes",4],["3 meses",13],["6 meses",26],["1 año",52]].map(([t,k])=>{const r=ret(h,k);return`<div><span>${t}</span><b class="${cl(r)}">${pc(r)}</b></div>`;}).join("")}</div>
   <div class="box"><div class="seg">${[[26,"6 meses"],[52,"1 año"],[156,"3 años"],[999,"Todo"]].map(([k,t])=>`<button data-p="${k}" aria-pressed="${st.per===k}">${t}</button>`).join("")}</div><div id="g"></div></div>
   <h2>Condiciones</h2><ul class="box" style="margin:0">${C.map(([t,o])=>`<li><b class="${o?"up":"dn"}">${o?"✓":"✕"}</b>${t}</li>`).join("")}</ul>
@@ -153,7 +166,7 @@ async function cargar(){
   try{
     const t="?t="+Date.now(),[a,b]=await Promise.all(["fondos.json","valores.json"].map(u=>fetch(u+t,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();})));
     const n={};
-    F=a.filter(f=>b.fondos[f.codigo]).map(f=>{const v=b.fondos[f.codigo],h=v.semanas.map(([date,price])=>({date,price}));n[v.ultimo]=(n[v.ultimo]||0)+1;return{nombre:f.nombre,codigo:f.codigo,bloque:f.bloque,aprox:v.aprox,ultimo:v.ultimo,h,sig:calcSignal(h),sem:ret(h,1)};});
+    F=a.filter(f=>b.fondos[f.codigo]).map(f=>{const v=b.fondos[f.codigo],h=v.semanas.map(([date,price])=>({date,price}));n[v.ultimo]=(n[v.ultimo]||0)+1;return{nombre:f.nombre,codigo:f.codigo,bloque:f.bloque,aprox:v.aprox,ultimo:v.ultimo,h,sig:calcSignal(h),ma:estadoMA30(h),sem:ret(h,1)};});
     fecha=Object.keys(n).sort((x,y)=>n[y]-n[x]||y.localeCompare(x))[0];ruta();
   }catch(e){if(!F.length){app.innerHTML='<h1>Fondos vigilados</h1><p class="est av">No se han podido cargar los valores. Comprueba la conexión.</p><button class="vol" id="r">Reintentar</button>';document.getElementById("r").onclick=cargar;}}
 }

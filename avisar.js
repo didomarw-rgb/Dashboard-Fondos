@@ -9,7 +9,7 @@ const NOM = { entrada: "Entrada", seguimiento: "Seguimiento", salida: "Salida", 
 const html = fs.readFileSync("index.html", "utf8");
 const ini = html.indexOf("function calcMA("), fin = html.indexOf("const S={entrada");
 if (ini < 0 || fin < 0) throw new Error("No encuentro calcSignal en index.html");
-const calcSignal = new Function(html.slice(ini, fin) + ";return calcSignal;")();
+const { calcSignal, estadoMA30 } = new Function(html.slice(ini, fin) + ";return{calcSignal,estadoMA30};")();
 
 const iso = d => d.toISOString().slice(0, 10);
 const mas = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
@@ -27,7 +27,7 @@ for (const f of fondos) {
   if (!h.some(x => x.date === semana)) { sin.push(f.nombre); continue; }
   if (v.ultimo < viernes) faltaViernes.push(f.nombre);
   const a = hasta(semana), b = hasta(previa);
-  filas.push({ n: f.nombre, b: f.bloque, s: calcSignal(a).signal, p: calcSignal(b).signal, r: (a[a.length - 1].price / b[b.length - 1].price - 1) * 100 });
+  filas.push({ n: f.nombre, b: f.bloque, s: calcSignal(a).signal, ma: estadoMA30(a, domingo), p: calcSignal(b).signal, r: (a[a.length - 1].price / b[b.length - 1].price - 1) * 100 });
 }
 const pc = r => (r >= 0 ? "+" : "−") + Math.abs(r).toFixed(1).replace(".", ",") + "%";
 const cuenta = (k, s) => filas.filter(f => f[k] === s).length;
@@ -40,13 +40,16 @@ const m = [`**Semana del ${fecha(mas(semana, 1))} al ${fecha(viernes)}**`, "",
   ...["entrada", "seguimiento", "salida", "mantener_alerta"].map(s => `| ${NOM[s]} | ${cuenta("s", s)} | ${cuenta("p", s)} |`), "",
   "### Nuevos en Entrada", "", ent.length ? lineas(ent) : "Ninguno.", "",
   "### Nuevos en Salida", "", sal.length ? lineas(sal) : "Ninguno."];
+const pierden = filas.filter(f => f.ma.pierde).sort((x, y) => x.ma.pct - y.ma.pct), debajo = filas.filter(f => f.ma.debajo).length;
+m.push("", "### ⬇ Pierden la MA30", "", pierden.length ? pierden.map(f => `- **${f.n}** (${f.b}) · ${pc(f.r)} en la semana · ${pc(f.ma.pct)} respecto a su media`).join("\n") : "Ninguno.",
+  "", `En total hay ${debajo} por debajo de su MA30. Si tienes alguno, revisa tu regla de salida. Muchos la recuperan en pocas semanas.`);
 if (fuera.length) m.push("", "### Dejan de estar en Entrada", "", fuera.map(f => `- ${f.n} · ahora: ${NOM[f.s]}`).join("\n"));
 if (faltaViernes.length) m.push("", `Sin el valor del viernes en ${faltaViernes.length} fondos (festivo o publicación tardía). Su señal puede cambiar${faltaViernes.length <= 8 ? ": " + faltaViernes.join(", ") : ""}.`);
 if (sin.length) m.push("", `⚠️ Sin ningún valor de esa semana: ${sin.join(", ")}.`);
 m.push("", `[Ver los gráficos](${WEB})`, "", "Las señales orientan, no son una orden de compra.", "", `@${AVISAR_A}`);
 
 const prueba = process.argv.includes("--prueba"), ver = process.argv.includes("--ver");
-const titulo = `Fondos, semana del ${mas(semana, 1).split("-").reverse().join("/")} · ${ent.length} a entrada, ${sal.length} a salida`;
+const titulo = `Fondos, semana del ${mas(semana, 1).split("-").reverse().join("/")} · ${ent.length} a entrada, ${sal.length} a salida, ${pierden.length} pierden la MA30`;
 console.log(titulo + "\n\n" + m.join("\n"));
 if (!ver) {
   const gh = (a, input) => spawnSync("gh", a, { input, encoding: "utf8" });
