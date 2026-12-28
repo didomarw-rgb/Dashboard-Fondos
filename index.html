@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fondos"><meta name="robots" content="noindex">
+<title>Fondos · señales</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M6 22l7-8 5 4 8-10' fill='none' stroke='%2322c55e' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f172a;--c:#1e293b;--b:#334155;--t:#f1f5f9;--t2:#a9b6c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+h1{font-size:21px;margin:0}h2{font-size:14px;margin:22px 0 8px;color:var(--t2);font-weight:600}
+.est{font-size:13px;color:var(--t2);margin:4px 0 14px}.av{color:#facc15}
+button,input,select{font:inherit;color:inherit}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kp button{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px 4px;min-height:62px}
+.kp button[aria-pressed=true]{outline:2px solid #60a5fa}.kp b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kp span{font-size:12px;color:var(--t2)}
+.fl{display:flex;gap:8px;margin-top:10px}.fl input,.fl select{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:10px;min-height:44px;min-width:0;flex:1;font-size:16px}
+.f{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:8px}
+.f .n{font-weight:600}.f .p,.f .v{text-align:right;font-variant-numeric:tabular-nums}.f small{color:var(--t2);font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;border:1px solid}
+.up{color:#4ade80}.dn{color:#f87171}
+.vol{background:none;border:0;color:#93c5fd;padding:10px 0;min-height:44px}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.box{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin-top:10px}
+.per{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:6px}.per span{display:block;font-size:12px;color:var(--t2)}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;background:none;border:1px solid var(--b);border-radius:8px;min-height:40px}.seg button[aria-pressed=true]{background:#334155}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+ul{list-style:none;margin:0;padding:0}li{padding:7px 0;border-bottom:1px solid var(--b);display:flex;gap:10px}li:last-child{border:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:7px 0;border-bottom:1px solid var(--b)}td+td{text-align:right}tr:last-child td{border:0}
+footer{font-size:12px;color:var(--t2);margin-top:22px}
+</style></head><body><main id="app"><p class="est">Cargando valores…</p></main>
+<script>
+"use strict";
+// Mismas señales que el Dashboard del ordenador
+function calcMA(prices, period) {
+  if(prices.length<period)return null;
+  return prices.slice(-period).reduce((a,b)=>a+b,0)/period;
+}
+
+function calcSignal(history) {
+  if(history.length<4)return{signal:"sin_datos",c1:false,c2:false,c3:false,c4:false,c5:false,c6:false,freshCross:false,pctVsMA:null,ma30:null,ma5:null,last:null};
+  const prices=history.map(h=>h.price);
+  const n=prices.length;
+  const last=prices[n-1],prev=prices[n-2],prev2=prices[n-3],prev3=prices[n-4];
+  const ma30=calcMA(prices,Math.min(30,n));
+  const ma30p=calcMA(prices.slice(0,-1),Math.min(30,n-1));
+  const min8=Math.min(...prices.slice(-8));
+  const max8=Math.max(...prices.slice(-8));
+  const range8=(max8-min8)/min8;
+  const maTrend=(ma30&&ma30p)?(ma30-ma30p)/ma30p:0;
+  // C1: zona de soporte
+  const c1=last<=min8*1.06||range8<0.12;
+  // C2: MA30 contexto — pendiente no muy bajista
+  const c2=ma30!==null&&maTrend>-0.025;
+  // C3: calidad del rebote — velas verdes consecutivas
+  const v1=last-prev,v2=prev-prev2;
+  const c3=v1>0&&(v1/prev)>0.008&&v2>0&&(v2/prev2)>0.008;
+  // C4: aceleración progresiva
+  const c4=c3&&Math.abs(v1)>=Math.abs(v2)*0.8;
+  // C5: toques múltiples en soporte — precio toca misma zona en 2+ velas sin perforar
+  // Detectar si las últimas 4 velas han tocado zona similar de mínimos (±2%)
+  const recent4=prices.slice(-4);
+  const minRecent=Math.min(...recent4);
+  const touchZone=minRecent*1.02; // zona de ±2% alrededor del mínimo
+  const touches=recent4.filter(p=>p<=touchZone).length;
+  const c5=touches>=2&&last>minRecent*0.98; // 2+ toques Y precio no ha perforado
+
+  // C6: MA5 sobre MA30 — informativo, no obligatorio
+  const ma5=calcMA(prices,Math.min(5,n));
+  const ma5p=calcMA(prices.slice(0,-1),Math.min(5,n-1));
+  const ma30p2=calcMA(prices.slice(0,-2),Math.min(30,n-2));
+  const c6=ma5&&ma30&&ma5>ma30&&last>ma5&&last>ma30;
+  const freshCross=ma5&&ma30&&ma5>ma30&&ma5p&&ma5p<=ma30p;
+
+  // Señales de salida
+  const extended=ma30&&((last-ma30)/ma30)>0.15;
+  const red=last<prev*0.985;
+  // C5 invertido en resistencia — toques múltiples en techo sin superar
+  const max4=Math.max(...recent4);
+  const resistZone=max4*0.98;
+  const resistTouches=recent4.filter(p=>p>=resistZone).length;
+  const c5exit=resistTouches>=2&&red&&extended;
+  const pctVsMA=ma30?((last-ma30)/ma30*100):null;
+  let signal="vigilar";
+  if(c5exit||(extended&&red))signal="salida";
+  else if(c1&&c2&&c3&&c4&&c5)signal="entrada";
+  else if(c1&&c2&&c3&&c4)signal="entrada";
+  else if(c1&&c2&&c3)signal="seguimiento";
+  else if(c1&&c2&&c5)signal="seguimiento";
+  else if(extended)signal="mantener_alerta";
+  return{signal,c1,c2,c3,c4,c5,c6,freshCross,pctVsMA,ma30,ma5,last};
+}
+
+
+const S={entrada:["Entrada","#4ade80"],seguimiento:["Seguimiento","#facc15"],salida:["Salida","#f87171"],mantener_alerta:["Mantener","#c4b5fd"],vigilar:["Vigilar","#a9b6c8"],sin_datos:["Sin datos","#a9b6c8"]};
+const ORD=Object.keys(S),app=document.getElementById("app");
+const nf=(n,d)=>n.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
+const px=n=>nf(n,n<10?3:2),pc=n=>n==null?"—":(n>=0?"+":"−")+nf(Math.abs(n),1)+"%",cl=n=>n==null?"":n>=0?"up":"dn";
+const fe=d=>new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"});
+const es=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tag=s=>`<span class="tag" style="color:${S[s][1]};border-color:${S[s][1]}66">${S[s][0]}</span>`;
+const ret=(h,k)=>h.length>k?(h[h.length-1].price/h[h.length-1-k].price-1)*100:null;
+let F=[],fecha="",st={sig:"",bl:"",q:"",per:52,y:0};
+function lista(){
+  const n=s=>F.filter(f=>f.sig.signal===s).length;
+  app.innerHTML=`<h1>Fondos vigilados</h1><p class="est">Valores al ${fe(fecha)} · ${F.length} fondos</p>
+  <div class="kp">${["entrada","seguimiento","salida","mantener_alerta"].map(s=>`<button data-s="${s}" aria-pressed="${st.sig===s}"><b style="color:${S[s][1]}">${n(s)}</b><span>${S[s][0]}</span></button>`).join("")}</div>
+  <div class="fl"><input id="q" type="search" placeholder="Buscar fondo" aria-label="Buscar fondo" value="${es(st.q)}"><select id="bl" aria-label="Bloque"><option value="">Todos los bloques</option>${[...new Set(F.map(f=>f.bloque))].map(b=>`<option ${b===st.bl?"selected":""}>${es(b)}</option>`).join("")}</select></div>
+  <div id="ls"></div><footer>Las señales orientan, no son una orden de compra. La semana en curso puede cambiar hasta el viernes.</footer>`;
+  app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{st.sig=st.sig===b.dataset.s?"":b.dataset.s;lista();});
+  document.getElementById("q").oninput=e=>{st.q=e.target.value;filas();};
+  document.getElementById("bl").onchange=e=>{st.bl=e.target.value;filas();};
+  filas();
+}
+function filas(){
+  const q=st.q.trim().toLowerCase();
+  const l=F.filter(f=>(!st.sig||f.sig.signal===st.sig)&&(!st.bl||f.bloque===st.bl)&&(!q||f.nombre.toLowerCase().includes(q)));
+  document.getElementById("ls").innerHTML=ORD.map(s=>{const g=l.filter(f=>f.sig.signal===s);return g.length?`<h2>${S[s][0]} (${g.length})</h2>`+g.map(f=>`<button class="f" data-c="${es(f.codigo)}"><span class="n">${es(f.nombre)}</span><span class="p">${px(f.sig.last)}</span><small>${es(f.bloque)}</small><span class="v ${cl(f.sem)}">${pc(f.sem)}</span></button>`).join(""):"";}).join("")||'<p class="est">Ningún fondo cumple esos filtros.</p>';
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{st.y=scrollY;location.hash=b.dataset.c;});
+}
+function ficha(f){
+  const g=f.sig,h=f.h,C=[["Soporte",g.c1],["MA30 acompaña",g.c2],["Dos semanas seguidas subiendo con fuerza",g.c3],["Aceleración",g.c4],["Varios toques en soporte",g.c5],["MA5 sobre MA30 (informativo)",g.c6]];
+  app.innerHTML=`<button class="vol" id="v">← Volver</button><h1>${es(f.nombre)}</h1><p class="est">${es(f.bloque)} · valor del ${fe(f.ultimo)}${f.aprox?' · <span class="av">aproximado</span>':""}</p>
+  <div class="big">${px(g.last)} <span class="${cl(f.sem)}" style="font-size:16px">${pc(f.sem)} semana</span></div><p style="margin:8px 0">${tag(g.signal)} <small style="color:var(--t2)">${g.pctVsMA==null?"":pc(g.pctVsMA)+" respecto a la MA30"}</small></p>
+  <div class="box per">${[["1 mes",4],["3 meses",13],["6 meses",26],["1 año",52]].map(([t,k])=>{const r=ret(h,k);return`<div><span>${t}</span><b class="${cl(r)}">${pc(r)}</b></div>`;}).join("")}</div>
+  <div class="box"><div class="seg">${[[26,"6 meses"],[52,"1 año"],[156,"3 años"],[999,"Todo"]].map(([k,t])=>`<button data-p="${k}" aria-pressed="${st.per===k}">${t}</button>`).join("")}</div><div id="g"></div></div>
+  <h2>Condiciones</h2><ul class="box" style="margin:0">${C.map(([t,o])=>`<li><b class="${o?"up":"dn"}">${o?"✓":"✕"}</b>${t}</li>`).join("")}</ul>
+  <h2>Últimas semanas</h2><div class="box" style="margin:0"><table>${h.slice(-12).reverse().map((x,i)=>{const k=h.length-1-i,a=h[k-1],r=a?(x.price/a.price-1)*100:null,s=calcSignal(h.slice(0,k+1)).signal;return`<tr><td>${fe(x.date)}<br>${s==="vigilar"||s==="sin_datos"?"":tag(s)}</td><td>${px(x.price)}</td><td class="${cl(r)}">${pc(r)}</td></tr>`;}).join("")}</table></div>
+  <footer>Cada fecha es el domingo en que empieza la semana, igual que en el ordenador.</footer>`;
+  document.getElementById("v").onclick=()=>{location.hash="";};
+  app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{st.per=+b.dataset.p;app.querySelectorAll("[data-p]").forEach(x=>x.setAttribute("aria-pressed",x===b));graf(f);});
+  graf(f);scrollTo(0,0);
+}
+function graf(f){
+  const h=f.h,i0=Math.max(0,h.length-st.per),p=h.slice(i0),m=p.map((_,i)=>i0+i>=29?calcMA(h.slice(0,i0+i+1).map(x=>x.price),30):null);
+  const W=340,H=210,L=4,R=50,T=22,B=20,all=[...p.map(x=>x.price),...m.filter(x=>x)],lo=Math.min(...all),hi=Math.max(...all),d=(hi-lo)*.05||1;
+  const X=i=>L+i/(p.length-1||1)*(W-L-R),Y=v=>T+(1-(v-lo+d)/(hi-lo+2*d))*(H-T-B);
+  const ln=a=>a.map((v,i)=>v==null?"":(i&&a[i-1]!=null?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("");
+  const el=document.getElementById("g");
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor semanal y media de 30 semanas">${[hi,(hi+lo)/2,lo].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#334155"/><text x="${W-R+5}" y="${Y(v)+4}" fill="#a9b6c8" font-size="11">${px(v)}</text>`).join("")}
+  <path d="${ln(m)}" fill="none" stroke="#fbbf24" stroke-width="1.6"/><path d="${ln(p.map(x=>x.price))}" fill="none" stroke="#60a5fa" stroke-width="2.2"/>
+  <text x="${L}" y="${H-5}" fill="#a9b6c8" font-size="11">${fe(p[0].date)}</text><text x="${W-R}" y="${H-5}" fill="#a9b6c8" font-size="11" text-anchor="end">${fe(p[p.length-1].date)}</text>
+  <g id="cur"></g><text id="lec" x="${L}" y="12" font-size="12" fill="#f1f5f9"></text></svg>`;
+  const svg=el.firstChild,lec=svg.querySelector("#lec"),cur=svg.querySelector("#cur");
+  const pon=i=>{lec.innerHTML=i==null?'<tspan fill="#60a5fa">Valor</tspan>  <tspan fill="#fbbf24">Media 30 semanas</tspan>':`${fe(p[i].date)} · ${px(p[i].price)}${m[i]?` <tspan fill="#fbbf24">MA30 ${px(m[i])}</tspan>`:""}`;
+    cur.innerHTML=i==null?"":`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H-B}" stroke="#a9b6c8" stroke-dasharray="3 3"/><circle cx="${X(i)}" cy="${Y(p[i].price)}" r="4" fill="#60a5fa"/>`;};
+  pon(null);svg.onpointermove=svg.onpointerdown=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;pon(Math.max(0,Math.min(p.length-1,Math.round((x-L)/(W-L-R)*(p.length-1)))));};svg.onpointerleave=()=>pon(null);
+}
+function ruta(){const f=F.find(x=>x.codigo===decodeURIComponent(location.hash.slice(1)));if(f)ficha(f);else{lista();scrollTo(0,st.y);}}
+async function cargar(){
+  try{
+    const t="?t="+Date.now(),[a,b]=await Promise.all(["fondos.json","valores.json"].map(u=>fetch(u+t,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();})));
+    const n={};
+    F=a.filter(f=>b.fondos[f.codigo]).map(f=>{const v=b.fondos[f.codigo],h=v.semanas.map(([date,price])=>({date,price}));n[v.ultimo]=(n[v.ultimo]||0)+1;return{nombre:f.nombre,codigo:f.codigo,bloque:f.bloque,aprox:v.aprox,ultimo:v.ultimo,h,sig:calcSignal(h),sem:ret(h,1)};});
+    fecha=Object.keys(n).sort((x,y)=>n[y]-n[x]||y.localeCompare(x))[0];ruta();
+  }catch(e){if(!F.length){app.innerHTML='<h1>Fondos vigilados</h1><p class="est av">No se han podido cargar los valores. Comprueba la conexión.</p><button class="vol" id="r">Reintentar</button>';document.getElementById("r").onclick=cargar;}}
+}
+onhashchange=ruta;let ult=Date.now();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-ult>18e5){ult=Date.now();cargar();}});
+cargar();
+</script></body></html>
