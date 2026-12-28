@@ -1,0 +1,31 @@
+name: Aviso semanal por correo
+on:
+  schedule:
+    # Martes de madrugada, con los valores del viernes ya publicados; suele llegar por la mañana
+    - cron: '38 4 * * 2'
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Mandar un correo de prueba aunque la semana ya se haya avisado'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - run: pip install -q -r requirements.txt
+    - run: python descargar.py
+    - name: Publicar el aviso
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PRUEBA: ${{ inputs.prueba }}
+      run: |
+        if [ "$PRUEBA" = "true" ]; then node avisar.js --prueba; else node avisar.js; fi
